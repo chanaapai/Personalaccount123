@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ระบบบัญชีรายรับรายจ่าย</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+body{font-family:Arial,sans-serif;background:#f4f7fb;margin:0;padding:20px}
+.container{max-width:1100px;margin:auto}
+.card{background:#fff;padding:15px;border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,.1);margin-bottom:15px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:15px}
+h1{color:#1e40af}
+input,select,button{padding:10px;margin:5px;border-radius:8px;border:1px solid #ccc}
+button{background:#2563eb;color:#fff;border:none;cursor:pointer}
+table{width:100%;border-collapse:collapse}
+th,td{padding:8px;border-bottom:1px solid #ddd}
+</style>
+</head>
+<body>
+<div class="container">
+<h1>💰 ระบบรายรับรายจ่ายธุรกิจขายเสื้อผ้า</h1>
+
+<div class="grid">
+<div class="card"><h3>รายรับ</h3><h2 id="income">0</h2></div>
+<div class="card"><h3>รายจ่าย</h3><h2 id="expense">0</h2></div>
+<div class="card"><h3>กำไรสุทธิ</h3><h2 id="profit">0</h2></div>
+</div>
+
+<div class="card">
+<h3>เพิ่มรายการ</h3>
+<input type="date" id="date">
+<select id="type">
+<option value="income">รายรับ</option>
+<option value="expense">รายจ่าย</option>
+</select>
+<input type="text" id="detail" placeholder="รายละเอียด">
+<input type="number" id="amount" placeholder="จำนวนเงิน">
+<button onclick="addItem()">บันทึก</button>
+</div>
+
+<div class="card">
+<canvas id="chart"></canvas>
+</div>
+
+<div class="card">
+<h3>รายการทั้งหมด</h3>
+<table>
+<thead><tr><th>วันที่</th><th>ประเภท</th><th>รายละเอียด</th><th>จำนวน</th><th>ลบ</th></tr></thead>
+<tbody id="tbody"></tbody>
+</table>
+</div>
+</div>
+
+<script>
+let data = JSON.parse(localStorage.getItem("financeData")||"[]");
+
+function save(){
+ localStorage.setItem("financeData",JSON.stringify(data));
+ render();
+}
+
+function addItem(){
+ const item={
+  date:date.value,
+  type:type.value,
+  detail:detail.value,
+  amount:Number(amount.value)
+ };
+ data.push(item);
+ save();
+}
+
+function del(i){
+ data.splice(i,1);
+ save();
+}
+
+let chart;
+function render(){
+ let income=0,expense=0;
+ tbody.innerHTML="";
+ data.forEach((x,i)=>{
+  if(x.type==="income") income+=x.amount;
+  else expense+=x.amount;
+
+  tbody.innerHTML += `<tr>
+  <td>${x.date}</td>
+  <td>${x.type==="income"?"รายรับ":"รายจ่าย"}</td>
+  <td>${x.detail}</td>
+  <td>${x.amount.toLocaleString()}</td>
+  <td><button onclick="del(${i})">ลบ</button></td>
+  </tr>`;
+ });
+
+ document.getElementById("income").innerText="฿"+income.toLocaleString();
+ document.getElementById("expense").innerText="฿"+expense.toLocaleString();
+ document.getElementById("profit").innerText="฿"+(income-expense).toLocaleString();
+
+ const ctx=document.getElementById("chart");
+ if(chart) chart.destroy();
+ chart=new Chart(ctx,{
+  type:"bar",
+  data:{
+   labels:["รายรับ","รายจ่าย","กำไร"],
+   datasets:[{
+    data:[income,expense,income-expense]
+   }]
+  }
+ });
+}
+render();
+</script>
+</body>
+</html>
